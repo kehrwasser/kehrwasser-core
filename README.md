@@ -19,17 +19,15 @@ npm start
 | `LOKI_URL` | `http://127.0.0.1:3100` |
 | `PORT` | `3000` |
 | `HOST` | `127.0.0.1` |
-| `DATABASE_URL` | Nicht gesetzt (vorbereitet) |
 
 `GET /health` auf `127.0.0.1` prüft, ob der HTTP-Prozess antwortet. Caddy-Logs lassen sich über Loki abfragen.
 
 ## Docker Compose / Deployment
 
-Der Stack auf Poseidon besteht aus Core, PostgreSQL 17 und Loki 3.7.
-Nur Core veröffentlicht Port 3000 im LAN. PostgreSQL und Loki werden
-ausschließlich über das Compose-Netzwerk angesprochen. Beide speichern Daten
-in benannten Volumes. PostgreSQL ist vorbereitet; aktuell führt Core noch
-keine Datenbankabfragen aus. `/health` prüft den HTTP-Prozess, nicht die
+Der Stack auf Poseidon besteht aus Core und Loki 3.7.
+Nur Core veröffentlicht Port 3000 im LAN. Loki wird ausschließlich über das
+Compose-Netzwerk angesprochen und speichert Daten in einem benannten Volume.
+`/health` prüft den HTTP-Prozess, nicht die
 Gesundheit aller Abhängigkeiten. Ein vollständiger Readiness-Check folgt später. Loki hat in diesem ersten
 Setup noch keine automatische Aufbewahrungs-/Löschfrist; Speicherbedarf beobachten.
 
@@ -51,8 +49,8 @@ scp compose.yaml loki-config.yaml Justfile .env.example poseidon:/opt/kehrwasser
 ```
 
 Auf Poseidon `.env.example` als `.env` kopieren, Dateirechte auf 600 setzen
-und Passwort in beiden Variablen durch denselben starken URL-sicheren Wert
-ersetzen. Keine Zugangsdaten committen.
+und `NATS_URL` bei Bedarf an den erreichbaren Tunnel anpassen.
+Keine Zugangsdaten committen.
 
 `NATS_URL` muss aus dem Core-Container erreichbar sein. Das Beispiel
 `host.docker.internal:14222` funktioniert nur, wenn der NATS-SSH-Tunnel
@@ -90,7 +88,7 @@ just deploy poseidon 1.1.0
 
 Die gewünschte Version wird in `.core-version.env` auf dem Server persistiert.
 `just apply` zieht ausschließlich das Core-Image und gleicht Core mit dem
-Sollzustand ab; PostgreSQL und Loki werden nicht neu gestartet. Rezeptsätze und
+Sollzustand ab; Loki wird nicht neu gestartet. Rezeptsätze und
 Compose-Konfiguration werden bei Änderungen separat auf den Server kopiert.
 Deployments nacheinander ausführen. Bei einem Fehler bleibt die gewünschte
 Version gespeichert; ein Rollback ist manuell möglich:
@@ -99,6 +97,6 @@ Version gespeichert; ein Rollback ist manuell möglich:
 just deploy poseidon 1.0.0
 ```
 
-Dabei wird nur das Core-Image zurückgesetzt, keine Datenbank oder Konfiguration.
+Dabei wird nur das Core-Image zurückgesetzt, keine Loki-Daten oder Konfiguration.
 Unterbrechungsfreiheit ist mit einer Core-Instanz nicht gewährleistet.
 `just status` und `just logs` auf Poseidon zeigen den aktuellen Zustand.
