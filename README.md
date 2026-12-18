@@ -41,22 +41,20 @@ Auf Mac und Poseidon bei GHCR anmelden (`docker login ghcr.io`, mit einem
 geeigneten Token: Schreibrecht für den Mac, Leserecht auf Poseidon bei privatem
 Image). Auf Poseidon wird nur Docker mit Compose v2 (`--wait`) benötigt,
 kein Just. Alle Just-Kommandos werden lokal auf dem Mac ausgeführt.
-Das Verzeichnis `/opt/kehrwasser-core` mit Schreibrechten für den
-Deployment-Benutzer anlegen. Aus dem Projektverzeichnis auf dem Mac
-`compose.yaml`, `loki-config.yaml` und `.env.example` dorthin kopieren:
-
-```bash
-scp compose.yaml loki-config.yaml .env.example poseidon:/opt/kehrwasser-core/
-```
-
-Auf Poseidon `.env.example` als `.env` kopieren, Dateirechte auf 600 setzen
-und `NATS_URL` entsprechend der Ausgabe von `playbooks/nats-access.yml` setzen.
-Keine Zugangsdaten committen.
+Der SSH-Benutzer benötigt Zugriff auf den Docker-Daemon ohne `sudo` (z. B.
+über eine bereits eingerichtete Docker-Berechtigung). Bei der ersten Einrichtung
+kann `sudo` für das Anlegen von `/opt/kehrwasser-core` erforderlich sein.
+`just bootstrap` legt dieses Verzeichnis bei Bedarf an, überträgt Compose-,
+Loki- und Beispielkonfiguration, ermittelt den Gateway von `nats-access` direkt
+auf Poseidon und erzeugt `.env` mit Dateirechten 600, sofern noch keine existiert.
+Eine vorhandene `.env` bleibt unverändert. Keine Zugangsdaten committen.
 
 Vor dem Bootstrap muss aus dem Infrastruktur-Repository `playbooks/nats-access.yml`
 ausgeführt worden sein. Das externe Netzwerk `nats-access` gehört der Infrastruktur;
 Core tritt ihm zusätzlich zum eigenen Compose-Netzwerk bei, Loki nicht.
-Das Playbook gibt `NATS_URL` aus und prüft den bestehenden Stream CADDY_LOGS.
+Das Playbook prüft den bestehenden Stream CADDY_LOGS. Just übernimmt die
+Gateway-Ermittlung bei der Ersteinrichtung; die von Ansible gemeldete URL
+muss nicht manuell übertragen werden.
 Das Zugangsnetzwerk bleibt bei Compose-Deployments erhalten.
 
 Falls der konfigurierte Host-Port bereits belegt ist oder Loki mit vorhandenen Daten
@@ -75,27 +73,29 @@ Tags eindeutig vergeben und bereits veröffentlichte Tags nicht überschreiben.
 Erstmaliges Deployment vom Mac über SSH:
 
 ```bash
-just bootstrap poseidon 1.0.0
+just bootstrap local-server 1.0.0
 ```
 
 Bei einer neuen Version auf dem Mac:
 
 ```bash
 just release 1.1.0
-just deploy poseidon 1.1.0
+just deploy local-server 1.1.0
 ```
 
 Die gewünschte Version wird in `.core-version.env` auf dem Server persistiert.
 `just deploy` zieht über SSH ausschließlich das Core-Image und gleicht Core
 mit dem Sollzustand ab; Loki wird nicht neu gestartet. Compose- und
-Loki-Konfiguration werden bei Änderungen separat auf den Server kopiert.
+Loki-Konfiguration werden bei Änderungen mit `just sync-config local-server`
+übertragen. `just bootstrap local-server VERSION` synchronisiert sie und gleicht
+den gesamten Stack ab. Eine vorhandene `.env` wird nicht überschrieben.
 Deployments nacheinander ausführen. Bei einem Fehler bleibt die gewünschte
 Version gespeichert; ein Rollback ist manuell möglich:
 
 ```bash
-just deploy poseidon 1.0.0
+just deploy local-server 1.0.0
 ```
 
 Dabei wird nur das Core-Image zurückgesetzt, keine Loki-Daten oder Konfiguration.
 Unterbrechungsfreiheit ist mit einer Core-Instanz nicht gewährleistet.
-`just status poseidon` und `just logs poseidon` zeigen vom Mac aus den aktuellen Zustand.
+`just status local-server` und `just logs local-server` zeigen vom Mac aus den aktuellen Zustand.
