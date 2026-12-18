@@ -20,7 +20,33 @@ npm start
 | `PORT` | `3000` |
 | `HOST` | `127.0.0.1` |
 
-`GET /health` auf `127.0.0.1` prüft, ob der HTTP-Prozess antwortet. Caddy-Logs lassen sich über Loki abfragen.
+`GET /health` auf `127.0.0.1` prüft, ob der HTTP-Prozess antwortet.
+
+### HTTP-Log-Templates
+
+```bash
+curl 'http://127.0.0.1:3000/httplogs?template=coverage&host=www.kehrwasser.com&days=30'
+```
+
+In der Compose-Installation den konfigurierten Core-Host-Port verwenden (Default: 3001).
+`coverage` ist ein registriertes LogQL-Template: Es nutzt die vorhandenen Caddy-Logs
+(`job=caddy`, `host=koala`) und filtert auf bekannte Crawler-User-Agents, erfolgreiche
+GET-Requests (HTTP 200) und den angegebenen Website-Host (`request.host`, exakt).
+`host` ist optional (Default: `www.kehrwasser.com`); `days` erlaubt 1–30 Tage (Default: 30).
+Die Antwort enthält aggregierte Zugriffe je Crawler und Pfad, ohne Query-Parameter:
+
+```json
+[{"crawler":"OAI-SearchBot","path":"/loesungen","requests":12}]
+```
+
+User-Agents sind lediglich behauptete Identitäten; es findet keine IP-Verifikation statt.
+Die Liste enthält bekannte Such-, Trainings- und nutzerinitiierte KI-Crawler. Normale
+Browser und nicht gelistete User-Agents werden ausgeschlossen. Auch Asset-Pfade können
+in der Antwort enthalten sein. Der Client berechnet die eigentliche Crawl Coverage durch
+Abgleich mit der Sitemap. Ungültige Templates/Parameter ergeben HTTP 400, Loki-Fehler
+HTTP 502 und eine erfolgreiche Abfrage ohne Treffer `[]`.
+Die API ist wie `/health` nur für vertrauenswürdige interne Clients vorgesehen; sie
+nimmt keine freien LogQL-Abfragen entgegen und darf nicht öffentlich exponiert werden.
 
 ## Docker Compose / Deployment
 

@@ -4,6 +4,7 @@ import { AckPolicy, jetstream, jetstreamManager, type JsMsg } from "@nats-io/jet
 import { pollEveryMinute, storeAndAck } from "./consumers.js";
 import { caddyEntry, writeCaddyLogs } from "./loki.js";
 import { readConfig } from "./config.js";
+import { httpLogsHandler } from "./http-logs.js";
 
 async function main() {
     const config = readConfig();
@@ -36,6 +37,7 @@ async function main() {
 
     const app = express();
     app.get("/health", (_req, res) => res.json({ ok: true }));
+    app.get("/httplogs", httpLogsHandler(config.lokiUrl));
 
     app.listen(config.port, config.host, () => {
         console.log(`kehrwasser-core listening on ${config.host}:${config.port}`);
