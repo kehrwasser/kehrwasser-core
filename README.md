@@ -39,13 +39,14 @@ Laufzeit kein tsx. Das Image wird für Linux/amd64 (NUC) gebaut.
 
 Auf Mac und Poseidon bei GHCR anmelden (`docker login ghcr.io`, mit einem
 geeigneten Token: Schreibrecht für den Mac, Leserecht auf Poseidon bei privatem
-Image). Auf Poseidon Docker Compose v2 mit `--wait` und Just installieren.
+Image). Auf Poseidon wird nur Docker mit Compose v2 (`--wait`) benötigt,
+kein Just. Alle Just-Kommandos werden lokal auf dem Mac ausgeführt.
 Das Verzeichnis `/opt/kehrwasser-core` mit Schreibrechten für den
 Deployment-Benutzer anlegen. Aus dem Projektverzeichnis auf dem Mac
-`compose.yaml`, `loki-config.yaml`, `Justfile` und `.env.example` dorthin kopieren:
+`compose.yaml`, `loki-config.yaml` und `.env.example` dorthin kopieren:
 
 ```bash
-scp compose.yaml loki-config.yaml Justfile .env.example poseidon:/opt/kehrwasser-core/
+scp compose.yaml loki-config.yaml .env.example poseidon:/opt/kehrwasser-core/
 ```
 
 Auf Poseidon `.env.example` als `.env` kopieren, Dateirechte auf 600 setzen
@@ -72,11 +73,10 @@ just release 1.0.0
 ```
 
 Tags eindeutig vergeben und bereits veröffentlichte Tags nicht überschreiben.
-Erstmalig auf Poseidon:
+Erstmaliges Deployment vom Mac über SSH:
 
 ```bash
-cd /opt/kehrwasser-core
-just bootstrap 1.0.0
+just bootstrap poseidon 1.0.0
 ```
 
 Bei einer neuen Version auf dem Mac:
@@ -87,9 +87,9 @@ just deploy poseidon 1.1.0
 ```
 
 Die gewünschte Version wird in `.core-version.env` auf dem Server persistiert.
-`just apply` zieht ausschließlich das Core-Image und gleicht Core mit dem
-Sollzustand ab; Loki wird nicht neu gestartet. Rezeptsätze und
-Compose-Konfiguration werden bei Änderungen separat auf den Server kopiert.
+`just deploy` zieht über SSH ausschließlich das Core-Image und gleicht Core
+mit dem Sollzustand ab; Loki wird nicht neu gestartet. Compose- und
+Loki-Konfiguration werden bei Änderungen separat auf den Server kopiert.
 Deployments nacheinander ausführen. Bei einem Fehler bleibt die gewünschte
 Version gespeichert; ein Rollback ist manuell möglich:
 
@@ -99,4 +99,4 @@ just deploy poseidon 1.0.0
 
 Dabei wird nur das Core-Image zurückgesetzt, keine Loki-Daten oder Konfiguration.
 Unterbrechungsfreiheit ist mit einer Core-Instanz nicht gewährleistet.
-`just status` und `just logs` auf Poseidon zeigen den aktuellen Zustand.
+`just status poseidon` und `just logs poseidon` zeigen vom Mac aus den aktuellen Zustand.

@@ -2,6 +2,7 @@ set positional-arguments
 
 image := "ghcr.io/kehrwasser/kehrwasser-core"
 platform := "linux/amd64"
+deploy_dir := "/opt/kehrwasser-core"
 compose := "env -u CORE_VERSION docker compose --env-file .env --env-file .core-version.env"
 
 default:
@@ -20,25 +21,17 @@ push version: (_validate-version version)
 
 release version: ci (build version) (push version)
 
-deploy host version:
-    just _validate-version "$2"
-    ssh -- "$1" "cd /opt/kehrwasser-core && just apply $2"
+deploy host version: (_validate-version version)
+    ssh -- "$1" "cd {{deploy_dir}} && umask 077 && printf 'CORE_VERSION=%s\n' '$2' > .core-version.env.tmp && mv .core-version.env.tmp .core-version.env && {{compose}} pull core && {{compose}} up -d --no-deps --wait core"
 
-apply version: (_select-version version)
-    {{compose}} pull core
-    {{compose}} up -d --no-deps --wait core
+bootstrap host version: (_validate-version version)
+    ssh -- "$1" "cd {{deploy_dir}} && umask 077 && printf 'CORE_VERSION=%s\n' '$2' > .core-version.env.tmp && mv .core-version.env.tmp .core-version.env && {{compose}} up -d --pull missing --wait"
 
-bootstrap version: (_select-version version)
-    {{compose}} up -d --pull missing --wait
+status host:
+    ssh -- "$1" "cd {{deploy_dir}} && {{compose}} ps"
 
-status:
-    {{compose}} ps
-
-logs:
-    {{compose}} logs -f core
+logs host:
+    ssh -t -- "$1" "cd {{deploy_dir}} && {{compose}} logs -f core"
 
 _validate-version version:
     @case "$1" in ''|[!a-zA-Z0-9]*|*[!a-zA-Z0-9._-]*) echo "Invalid image tag" >&2; exit 1;; esac; test "${#1}" -le 128
-
-_select-version version: (_validate-version version)
-    @printf 'CORE_VERSION=%s\n' "$1" > .core-version.env.tmp && mv .core-version.env.tmp .core-version.env
