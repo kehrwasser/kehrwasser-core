@@ -25,7 +25,7 @@ npm start
 ## Docker Compose / Deployment
 
 Der Stack auf Poseidon besteht aus Core und Loki 3.7.
-Nur Core veröffentlicht Port 3000 im LAN. Loki wird ausschließlich über das
+Nur Core veröffentlicht den Host-Port 3001 im LAN (`CORE_HOST_PORT`, frei konfigurierbar). Loki wird ausschließlich über das
 Compose-Netzwerk angesprochen und speichert Daten in einem benannten Volume.
 `/health` prüft den HTTP-Prozess, nicht die
 Gesundheit aller Abhängigkeiten. Ein vollständiger Readiness-Check folgt später. Loki hat in diesem ersten
@@ -50,17 +50,16 @@ scp compose.yaml loki-config.yaml .env.example poseidon:/opt/kehrwasser-core/
 ```
 
 Auf Poseidon `.env.example` als `.env` kopieren, Dateirechte auf 600 setzen
-und `NATS_URL` bei Bedarf an den erreichbaren Tunnel anpassen.
+und `NATS_URL` entsprechend der Ausgabe von `playbooks/nats-access.yml` setzen.
 Keine Zugangsdaten committen.
 
-`NATS_URL` muss aus dem Core-Container erreichbar sein. Das Beispiel
-`host.docker.internal:14222` funktioniert nur, wenn der NATS-SSH-Tunnel
-auch auf einer vom Docker-Bridge-Netz erreichbaren Host-Adresse lauscht;
-ein ausschließlich an 127.0.0.1 gebundener Tunnel genügt nicht. Vor dem
-Start prüfen und ggf. auf die Bridge-Adresse beschränkt bereitstellen,
-nicht im LAN freigeben. Der vorhandene Stream CADDY_LOGS bleibt unverändert.
+Vor dem Bootstrap muss aus dem Infrastruktur-Repository `playbooks/nats-access.yml`
+ausgeführt worden sein. Das externe Netzwerk `nats-access` gehört der Infrastruktur;
+Core tritt ihm zusätzlich zum eigenen Compose-Netzwerk bei, Loki nicht.
+Das Playbook gibt `NATS_URL` aus und prüft den bestehenden Stream CADDY_LOGS.
+Das Zugangsnetzwerk bleibt bei Compose-Deployments erhalten.
 
-Falls bereits ein Core-Prozess auf Port 3000 oder Loki mit vorhandenen Daten
+Falls der konfigurierte Host-Port bereits belegt ist oder Loki mit vorhandenen Daten
 auf Poseidon läuft, den Wechsel und die Übernahme der Loki-Daten separat
 planen. Dieses Compose-Setup legt zunächst neue Volumes an.
 

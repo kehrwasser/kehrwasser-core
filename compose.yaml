@@ -10,9 +10,10 @@ services:
       LOKI_URL: ${LOKI_URL:-http://loki:3100}
       NATS_URL: ${NATS_URL:?required}
     ports:
-      - "3000:3000"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "${CORE_HOST_PORT:-3001}:3000"
+    networks:
+      - default
+      - nats-access
     depends_on:
       loki:
         condition: service_started
@@ -32,3 +33,8 @@ services:
 
 volumes:
   loki-data:
+
+networks:
+  nats-access:
+    external: true
+    name: nats-access
