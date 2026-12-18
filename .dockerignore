@@ -1,0 +1,7 @@
+.git
+node_modules
+dist
+.env
+.env.*
+.core-version.env
+.core-version.env.*
