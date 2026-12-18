@@ -3,13 +3,14 @@ import { connect } from "@nats-io/transport-node";
 import { AckPolicy, jetstream, jetstreamManager, type JsMsg } from "@nats-io/jetstream";
 import { pollEveryMinute, storeAndAck } from "./consumers.js";
 import { caddyEntry, writeCaddyLogs } from "./loki.js";
+import { readConfig } from "./config.js";
 
 async function main() {
+    const config = readConfig();
     const nc = await connect({
-        servers: process.env.NATS_URL ?? "nats://127.0.0.1:14222",
+        servers: config.natsUrl,
         maxReconnectAttempts: -1,
     });
-    const lokiUrl = process.env.LOKI_URL ?? "http://127.0.0.1:3100";
     const stream = "CADDY_LOGS";
     const durable = "core-caddy-logs";
     const manager = await jetstreamManager(nc);
@@ -30,15 +31,14 @@ async function main() {
                 console.error(`Invalid Caddy log at sequence ${message.seq}`, error);
             }
         }
-        await storeAndAck(accepted, () => writeCaddyLogs(lokiUrl, entries));
+        await storeAndAck(accepted, () => writeCaddyLogs(config.lokiUrl, entries));
     }, stream);
 
     const app = express();
     app.get("/health", (_req, res) => res.json({ ok: true }));
 
-    const port = Number(process.env.PORT ?? 3000);
-    app.listen(port, "127.0.0.1", () => {
-        console.log(`kehrwasser-core listening on 127.0.0.1:${port}`);
+    app.listen(config.port, config.host, () => {
+        console.log(`kehrwasser-core listening on ${config.host}:${config.port}`);
     });
 }
 
